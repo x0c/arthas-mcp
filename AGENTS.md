@@ -14,7 +14,7 @@
 |---|---|
 | `cli/arthas-mcp.mjs` | 入口：参数解析、stdio/HTTP 双模式、优雅关闭 |
 | `lib/discovery.mjs` | JVM 自动发现（jps + 黑名单）+ Arthas 生命周期与端口管理 + 服务名提取（跨平台正则） |
-| `lib/mcp.mjs` | MCP Server 工厂：`list_agents` / `exec` / `async_exec` / `pull_results` / `interrupt_job` |
+| `lib/mcp.mjs` | MCP Server 工厂：`list_agents` / `exec` / `watch_and_trigger` / `async_exec` / `pull_results` / `interrupt_job`；返回值格式化（错误透传异常摘要、超长截断、jad 去 mappings 噪音） |
 | `lib/config.mjs` | 配置解析（CLI > 环境变量 > config.json > 默认值）、arthas-boot 自动探测、`stripPrefixes` |
 | `lib/log.mjs` | 日志 |
 | `scripts/smoke.mjs` | 孤儿泄漏回归测试（CI 与本地共用） |

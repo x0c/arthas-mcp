@@ -117,10 +117,11 @@ Start your Java service, wait a few seconds, then ask the agent — or call the 
 | Tool | Purpose |
 |---|---|
 | `list_agents` | List discovered services and their online status — call this first |
-| `exec` | Run a short Arthas command synchronously (`version`, `sc`, `sm`, `ognl …`) |
-| `async_exec` | Submit a long-running command (`trace`, `watch`, `monitor`), returns `sessionId` / `consumerId` |
+| `exec` | Run a short Arthas command synchronously (`version`, `sc`, `sm`, `ognl …`); failures return the exit code **and the exception summary**, no extra watch needed |
+| `watch_and_trigger` | One-shot "set up watch → trigger one call → collect results" — replaces the async_exec + exec + pull_results round-trip when you want to observe a method's real params/return/exception |
+| `async_exec` | Submit a long-running command (persistent `watch -f`, `monitor`), returns `sessionId` / `consumerId` |
 | `pull_results` | Poll results of an `async_exec` |
-| `interrupt_job` | Stop a running trace/watch/monitor job |
+| `interrupt_job` | Stop a running persistent job |
 
 Example session:
 
@@ -128,8 +129,9 @@ Example session:
 You:  why is the order service slow?
 Agent: (list_agents) → order-service is online on port 18501
        (exec order-service "thread -n 3")     → hottest threads
-       (async_exec order-service "trace *OrderService create") → submits trace
-       (pull_results …)                       → shows the slow call chain
+       (watch_and_trigger order-service
+          watch "watch *OrderService create '{params, returnObj, throwExp}' -x 2 -n 1"
+          trigger "ognl …create(#req)")            → one-shot observe + trigger
 ```
 
 ## Configuration

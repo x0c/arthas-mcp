@@ -117,10 +117,11 @@ Cursor / 任何读 `mcpServers` JSON 的客户端：
 | 工具 | 用途 |
 |---|---|
 | `list_agents` | 列出已发现的服务与在线状态，先调这个 |
-| `exec` | 同步执行短命令（`version`、`sc`、`sm`、`ognl …`） |
-| `async_exec` | 提交长耗时命令（`trace`、`watch`、`monitor`），返回 `sessionId` / `consumerId` |
+| `exec` | 同步执行短命令（`version`、`sc`、`sm`、`ognl …`）；失败时返回退出码**及异常摘要**，无需再挂 watch 排查 |
+| `watch_and_trigger` | 一步完成「挂观察点 → 触发一次调用 → 收回观察结果」，想看方法真实入参/返回值/异常现场时用，替代 async_exec + exec + pull_results 三步往返 |
+| `async_exec` | 提交持续型长耗时命令（`watch -f`、`monitor`），返回 `sessionId` / `consumerId` |
 | `pull_results` | 轮询 `async_exec` 的执行结果 |
-| `interrupt_job` | 中断正在运行的 trace/watch/monitor 任务 |
+| `interrupt_job` | 中断正在运行的持续型任务 |
 
 示例对话：
 
@@ -128,8 +129,9 @@ Cursor / 任何读 `mcpServers` JSON 的客户端：
 你：  订单服务为什么这么慢？
 助手：（list_agents）-> order-service 在线，端口 18501
       （exec order-service "thread -n 3"）      -> 最热线程
-      （async_exec order-service "trace *OrderService create"）-> 提交 trace
-      （pull_results …）                        -> 慢调用链
+      （watch_and_trigger order-service
+         watch "watch *OrderService create '{params, returnObj, throwExp}' -x 2 -n 1"
+         trigger "ognl …create(#req)")          -> 一步拿到观察结果
 ```
 
 ## 配置
