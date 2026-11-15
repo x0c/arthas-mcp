@@ -83,7 +83,7 @@ if [[ -n "${ARTHAS_BOOT_JAR:-}" && -f "$ARTHAS_BOOT_JAR" ]]; then
 else
   ARTHAS_LIB="$HOME/.arthas/lib"
   if [[ -d "$ARTHAS_LIB" ]]; then
-    LATEST=$(ls -d "$ARTHAS_LIB"/[0-9]* 2>/dev/null | sort -V | tail -1)
+    LATEST=$(find "$ARTHAS_LIB" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort -V | tail -1)
     if [[ -n "$LATEST" && -f "$LATEST/arthas/arthas-boot.jar" ]]; then
       ok "Arthas: $LATEST/arthas/arthas-boot.jar"
       ARTHAS_FOUND=true

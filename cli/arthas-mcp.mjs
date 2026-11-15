@@ -170,5 +170,14 @@ async function startStdioMode() {
   const exitWhenClientGone = () => shutdown('stdin closed');
   process.stdin.on('close', exitWhenClientGone);
   process.stdin.on('end', exitWhenClientGone);
-  transport.onclose?.(exitWhenClientGone);
+
+  // 只注册、不调用：mcpServer.connect() 已把 SDK 自己的清理回调装到 transport.onclose 上，
+  // 写 transport.onclose?.(exitWhenClientGone) 会立刻触发它，Protocol._onclose() 把 transport
+  // 摘掉（_transport = undefined），之后每个 JSON-RPC 请求都被静默丢弃，stdio 握手永不返回。
+  // 这里链式注册：SDK 先做清理，再走本进程的关闭流程；stdin 关闭路径不受影响。
+  const sdkOnclose = transport.onclose;
+  transport.onclose = () => {
+    sdkOnclose?.();
+    exitWhenClientGone();
+  };
 }
