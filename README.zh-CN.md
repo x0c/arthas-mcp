@@ -6,7 +6,7 @@
   <p><b>让 AI 助手用 Arthas 直接调试你正在运行的 Java 服务</b><br/>零配置 · JVM 自动发现 · 兼容任意 MCP 客户端</p>
   <p>
     <a href="https://github.com/x0c/arthas-mcp/actions/workflows/ci.yml"><img src="https://github.com/x0c/arthas-mcp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0"></a>
     <img src="https://img.shields.io/badge/node-%3E%3D18-blue.svg" alt="Node >= 18">
     <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg" alt="平台">
   </p>
@@ -157,4 +157,4 @@ Cursor / 任何读 `mcpServers` JSON 的客户端：
 
 ## 许可证
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)

@@ -38,7 +38,7 @@
   "bugs": {
     "url": "https://github.com/x0c/arthas-mcp/issues"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "files": [
     "cli",
     "lib",

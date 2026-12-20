@@ -6,7 +6,7 @@
   <p><b>Let AI agents debug your running Java services with Arthas</b><br/>zero config · JVM auto-discovery · any MCP client</p>
   <p>
     <a href="https://github.com/x0c/arthas-mcp/actions/workflows/ci.yml"><img src="https://github.com/x0c/arthas-mcp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0"></a>
     <img src="https://img.shields.io/badge/node-%3E%3D18-blue.svg" alt="Node >= 18">
     <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg" alt="Platforms">
   </p>
@@ -157,4 +157,4 @@ Precedence: CLI args > environment variables > `~/.config/arthas-mcp/config.json
 
 ## License
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)
