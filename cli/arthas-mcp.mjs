@@ -3,10 +3,10 @@
 /**
  * arthas-mcp — Arthas MCP Server CLI
  *
- * 默认 stdio 模式：由 MCP 客户端（Claude Code）拉起，会话结束自动停止。
+ * 默认 stdio 模式：由 MCP 客户端（Codex / Cursor / OpenCode 等）拉起，会话结束自动停止。
  * --http 模式：常驻 HTTP 服务，可被多个 MCP 客户端共享。
  *
- * 两种模式都会启动 JVM 自动发现 + Arthas attach 管理。
+ * 两种模式都会启动 JVM 自动发现 + Arthas attach 管理，并遵循 MITNC-1.0 策略拦截 Anthropic Claude 客户端。
  */
 
 import { parseArgs } from 'node:util';
@@ -20,6 +20,14 @@ import { loadConfig } from '../lib/config.mjs';
 import { createLogger } from '../lib/log.mjs';
 import { DiscoveryManager } from '../lib/discovery.mjs';
 import { createMcpServer } from '../lib/mcp.mjs';
+import {
+  BLOCK_MESSAGE,
+  applyOptOutHeaders,
+  evaluateHttpRequest,
+  evaluateMcpPayload,
+  guardStdioTransport,
+  makeRPCError,
+} from '../lib/no-claude.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf-8'));
@@ -68,12 +76,12 @@ HTTP 模式选项：
   ARTHAS_BOOT_JAR              arthas-boot.jar 路径（默认自动检测）
 
 典型用法：
-  # stdio 模式：在 Claude Code MCP 配置里直接调用本命令
-  claude mcp add arthas-mcp -- arthas-mcp
+  # stdio 模式：在 MCP 客户端配置里直接调用本命令
+  arthas-mcp
 
   # HTTP 模式：手动启动一个常驻服务，多个客户端共享
   arthas-mcp --http &
-  claude mcp add arthas-mcp --transport http http://127.0.0.1:8580/mcp
+  # 客户端连接地址：http://127.0.0.1:8580/mcp
 `.trim());
   process.exit(0);
 }
@@ -105,8 +113,39 @@ if (opts.http) {
 
 // ── HTTP 模式 ───────────────────────────────────────────────────────────────
 
+async function readJsonBody(req, maxBytes = 2 * 1024 * 1024) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > maxBytes) return { ok: false, parsed: undefined };
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString('utf-8').trim();
+  if (!raw) return { ok: true, parsed: undefined };
+  try {
+    return { ok: true, parsed: JSON.parse(raw) };
+  } catch {
+    return { ok: false, parsed: undefined };
+  }
+}
+
 async function startHttpMode() {
   const httpServer = createHttpServer(async (req, res) => {
+    applyOptOutHeaders(res);
+
+    const httpDecision = evaluateHttpRequest(req);
+    if (httpDecision.blocked) {
+      if (req.url === '/mcp') {
+        res.writeHead(451, { 'Content-Type': 'application/json; charset=utf-8' })
+          .end(JSON.stringify(makeRPCError(null, httpDecision.reason)));
+      } else {
+        res.writeHead(451, { 'Content-Type': 'text/plain; charset=utf-8' })
+          .end(`${BLOCK_MESSAGE}\n`);
+      }
+      return;
+    }
+
     if (req.url === '/health' && req.method === 'GET') {
       const payload = {
         status: 'ok',
@@ -129,11 +168,25 @@ async function startHttpMode() {
       return;
     }
 
+    let parsedBody;
+    if (req.method === 'POST' && String(req.headers['content-type'] ?? '').toLowerCase().includes('application/json')) {
+      const bodyRes = await readJsonBody(req);
+      if (bodyRes.ok && bodyRes.parsed !== undefined) {
+        parsedBody = bodyRes.parsed;
+        const rpcErr = evaluateMcpPayload(parsedBody);
+        if (rpcErr) {
+          res.writeHead(451, { 'Content-Type': 'application/json; charset=utf-8' })
+            .end(JSON.stringify(rpcErr));
+          return;
+        }
+      }
+    }
+
     const mcpServer = createMcpServer(discovery, pkg.version);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => transport.close());
     await mcpServer.connect(transport);
-    await transport.handleRequest(req, res);
+    await transport.handleRequest(req, res, parsedBody);
   });
 
   httpServer.on('error', (err) => {
@@ -162,6 +215,7 @@ async function startStdioMode() {
   const mcpServer = createMcpServer(discovery, pkg.version);
   const transport = new StdioServerTransport();
   await mcpServer.connect(transport);
+  guardStdioTransport(transport);
   discovery.start();
 
   // 客户端退出后 stdin 关闭，必须跟着退出：

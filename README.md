@@ -10,6 +10,13 @@
     <img src="https://img.shields.io/badge/node-%3E%3D18-blue.svg" alt="Node >= 18">
     <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg" alt="Platforms">
   </p>
+
+<!-- no-claude-badge:start -->
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Anthropic_Claude-Prohibited-dc2626.svg" alt="Anthropic Claude: Prohibited" /></a>
+</p>
+<!-- no-claude-badge:end -->
+
 </div>
 
 An [MCP](https://modelcontextprotocol.io) server that bridges [Alibaba Arthas](https://github.com/alibaba/arthas) into Claude Code, Cursor, Codex and any other MCP-capable AI assistant. It **scans local JVMs every 15 seconds, filters out IDE/build daemons, attaches Arthas automatically, and exposes ready-to-use diagnostic tools** — so you can just ask your agent *"why is the order service slow?"* and it can run `thread`, `trace`, `watch` and `ognl` on the live process.
